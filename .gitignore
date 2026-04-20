@@ -1,0 +1,21 @@
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db
+
+# Backups y temporales
+*.bak
+*.tmp
+*.swp
+
+# Logs
+*.log
+
+# Archivos de configuración local
+config.local.js
+
+# Node modules (si se agrega en el futuro)
+node_modules/
+
+# Build outputs
+dist/
+build/

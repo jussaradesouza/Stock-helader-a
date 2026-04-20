@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Heladería Los Caballitos - Control Stock</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        background-color: #f0f8ff; /* Azul claro */
+        color: #333;
+        margin: 0;
+        padding: 20px;
+      }
+      h1 {
+        text-align: center;
+        color: #dc143c; /* Rojo vivo sangre */
+      }
+      form {
+        background-color: #fff;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        margin-bottom: 20px;
+        max-width: 600px;
+        margin-left: auto;
+        margin-right: auto;
+      }
+      label {
+        display: block;
+        margin-bottom: 5px;
+        font-weight: bold;
+      }
+      input {
+        width: 100%;
+        padding: 8px;
+        margin-bottom: 10px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        box-sizing: border-box;
+      }
+      button {
+        background-color: #dc143c; /* Rojo vivo sangre */
+        color: white;
+        padding: 10px 15px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 16px;
+      }
+      button:hover {
+        background-color: #b22222;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        background-color: #fff;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+      th,
+      td {
+        padding: 12px;
+        text-align: left;
+        border: 1px solid #ccc;
+      }
+      th {
+        background-color: #4682b4; /* Azul */
+        color: white;
+      }
+      .vender-btn {
+        background-color: #32cd32; /* Verde para vender */
+      }
+      .eliminar-btn {
+        background-color: #dc143c; /* Rojo vivo sangre para eliminar */
+      }
+      .editar-btn {
+        background-color: #ffa500; /* Naranja para editar */
+      }
+      .low-stock {
+        background-color: #ffe4e1; /* Rojo claro para bajo stock */
+      }
+      @media (max-width: 768px) {
+        table {
+          font-size: 14px;
+        }
+        th,
+        td {
+          padding: 8px;
+        }
+        form {
+          padding: 15px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>🍦 Heladería Los Caballitos - Control de Stock</h1>
+    <form id="productForm">
+      <label for="nombre">Nombre del Producto:</label>
+      <input type="text" id="nombre" required />
+
+      <label for="cantidad">Cantidad:</label>
+      <input type="number" id="cantidad" min="1" required />
+
+      <label for="unidad">Unidad:</label>
+      <select id="unidad">
+        <option value="Unidad">Unidad</option>
+        <option value="Kilos">Kilos</option>
+        <option value="Litros">Litros</option>
+      </select>
+
+      <label for="precio">Precio Unitario:</label>
+      <input type="number" id="precio" min="0" step="0.01" required />
+
+      <button type="submit">Agregar Producto</button>
+    </form>
+
+    <table id="productTable">
+      <thead>
+        <tr>
+          <th>Nombre</th>
+          <th>Stock Actual</th>
+          <th>Precio Unitario</th>
+          <th>Valor Total</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Productos se agregarán aquí -->
+      </tbody>
+    </table>
+
+    <script>
+      let productos = JSON.parse(localStorage.getItem("productos")) || [];
+
+      const form = document.getElementById("productForm");
+      const tableBody = document.querySelector("#productTable tbody");
+
+      function renderProductos() {
+        tableBody.innerHTML = "";
+        productos.forEach((producto, index) => {
+          const row = document.createElement("tr");
+          if (producto.cantidad < 5) {
+            row.classList.add("low-stock");
+          }
+          row.innerHTML = `
+                    <td>${producto.nombre}</td>
+                    <td>${producto.cantidad} ${producto.unidad || "Unidad"}</td>
+                    <td>€${producto.precio.toFixed(2)}</td>
+                    <td>€${(producto.cantidad * producto.precio).toFixed(2)}</td>
+                    <td>
+                        <button class="vender-btn" onclick="venderProducto(${index})">Vender</button>
+                        <button class="editar-btn" onclick="editarProducto(${index})">Editar</button>
+                        <button class="eliminar-btn" onclick="eliminarProducto(${index})">Eliminar</button>
+                    </td>
+                `;
+          tableBody.appendChild(row);
+        });
+        verificarAlertas();
+      }
+
+      function verificarAlertas() {
+        productos.forEach((producto) => {
+          if (producto.cantidad < 5) {
+            alert(
+              `¡Alerta! El stock de ${producto.nombre} es bajo: ${producto.cantidad} unidades.`,
+            );
+          }
+        });
+      }
+
+      function agregarProducto(nombre, cantidad, precio, unidad) {
+        const productoExistente = productos.find(
+          (p) => p.nombre.toLowerCase() === nombre.toLowerCase(),
+        );
+        if (productoExistente) {
+          productoExistente.cantidad += cantidad;
+        } else {
+          productos.push({
+            nombre,
+            cantidad: parseInt(cantidad),
+            precio: parseFloat(precio),
+            unidad,
+          });
+        }
+        guardarProductos();
+        renderProductos();
+      }
+
+      function venderProducto(index) {
+        if (productos[index].cantidad > 0) {
+          productos[index].cantidad -= 1;
+          guardarProductos();
+          renderProductos();
+        } else {
+          alert("No hay stock suficiente para vender.");
+        }
+      }
+
+      function eliminarProducto(index) {
+        productos.splice(index, 1);
+        guardarProductos();
+        renderProductos();
+      }
+
+      let editingIndex = -1;
+
+      function editarProducto(index) {
+        if (editingIndex !== -1) return;
+        editingIndex = index;
+        const row = tableBody.rows[index];
+        const producto = productos[index];
+        row.innerHTML = `
+                <td><input type="text" value="${producto.nombre}" id="edit-nombre-${index}"></td>
+                <td><input type="number" value="${producto.cantidad}" id="edit-cantidad-${index}" min="0"></td>
+                <td><input type="number" value="${producto.precio}" id="edit-precio-${index}" min="0" step="0.01"></td>
+                <td>€${(producto.cantidad * producto.precio).toFixed(2)}</td>
+                <td>
+                    <select id="edit-unidad-${index}">
+                        <option value="Unidad" ${producto.unidad === "Unidad" ? "selected" : ""}>Unidad</option>
+                        <option value="Kilos" ${producto.unidad === "Kilos" ? "selected" : ""}>Kilos</option>
+                        <option value="Litros" ${producto.unidad === "Litros" ? "selected" : ""}>Litros</option>
+                    </select>
+                    <button onclick="guardarEdicion(${index})">Guardar</button>
+                    <button onclick="cancelarEdicion(${index})">Cancelar</button>
+                </td>
+            `;
+      }
+
+      function guardarEdicion(index) {
+        const nombre = document.getElementById(`edit-nombre-${index}`).value;
+        const cantidad = parseInt(
+          document.getElementById(`edit-cantidad-${index}`).value,
+        );
+        const precio = parseFloat(
+          document.getElementById(`edit-precio-${index}`).value,
+        );
+        const unidad = document.getElementById(`edit-unidad-${index}`).value;
+        if (nombre && cantidad >= 0 && precio >= 0) {
+          productos[index] = { nombre, cantidad, precio, unidad };
+          guardarProductos();
+          editingIndex = -1;
+          renderProductos();
+        } else {
+          alert("Datos inválidos.");
+        }
+      }
+
+      function cancelarEdicion(index) {
+        editingIndex = -1;
+        renderProductos();
+      }
+
+      function guardarProductos() {
+        localStorage.setItem("productos", JSON.stringify(productos));
+      }
+
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const nombre = document.getElementById("nombre").value;
+        const cantidad = document.getElementById("cantidad").value;
+        const precio = document.getElementById("precio").value;
+        const unidad = document.getElementById("unidad").value;
+        agregarProducto(nombre, cantidad, precio, unidad);
+        form.reset();
+      });
+
+      // Cargar productos al inicio
+      renderProductos();
+    </script>
+  </body>
+</html>
